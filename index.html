@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Asmau’s Vision Board & Goal Tracker</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: linear-gradient(to right, #ffecd2, #fcb69f);
+      text-align: center;
+      padding: 30px;
+      color: #333;
+      overflow-x: hidden;
+    }
+    h1 {
+      color: #e67e22;
+    }
+    .goal-input {
+      margin: 15px 0;
+    }
+    input, button {
+      padding: 10px;
+      border-radius: 5px;
+      border: none;
+      margin: 5px;
+    }
+    button {
+      background-color: #e67e22;
+      color: white;
+      cursor: pointer;
+    }
+    button:hover {
+      background-color: #d35400;
+    }
+    ul {
+      list-style: none;
+      padding: 0;
+    }
+    li {
+      background: white;
+      margin: 8px;
+      padding: 10px;
+      border-radius: 5px;
+      box-shadow: 0px 2px 5px rgba(0,0,0,0.1);
+    }
+    #progress {
+      margin-top: 20px;
+      font-size: 18px;
+      font-weight: bold;
+    }
+    #motivation {
+      margin-top: 15px;
+      font-size: 16px;
+      color: #27ae60;
+    }
+    #estimate {
+      margin-top: 15px;
+      font-size: 15px;
+      color: #8e44ad;
+      font-style: italic;
+    }
+    #quote {
+      margin-top: 30px;
+      font-size: 16px;
+      font-weight: bold;
+      color: #2c3e50;
+      font-style: italic;
+    }
+    .progress-container {
+      width: 80%;
+      background: #ddd;
+      border-radius: 20px;
+      margin: 20px auto;
+      height: 25px;
+      overflow: hidden;
+    }
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(to right, #f39c12, #27ae60);
+      text-align: center;
+      color: white;
+      font-weight: bold;
+      line-height: 25px;
+      border-radius: 20px;
+      transition: width 0.5s ease-in-out;
+    }
+    .target-badge {
+      display: inline-block;
+      background: #27ae60;
+      color: white;
+      padding: 8px 15px;
+      border-radius: 20px;
+      font-weight: bold;
+      margin-bottom: 15px;
+    }
+    canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 9999;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>🌟 Asmau’s Vision Board 🌟</h1>
+  <p>Track your journey to SufraExpressNG 2027 🚀</p>
+
+  <!-- 🎯 Show Current Target -->
+  <div id="targetBadge" class="target-badge">Current Target: ₦20,800</div>
+
+  <div class="goal-input">
+    <input type="number" id="amount" placeholder="Enter amount saved (₦)">
+    <button onclick="addGoal()">Add Goal</button>
+    <button onclick="clearGoals()">Clear All</button>
+    <button onclick="startFresh()">Start Fresh (₦20,800)</button>
+  </div>
+
+  <ul id="goalList"></ul>
+
+  <div id="progress"></div>
+
+  <div class="progress-container">
+    <div id="progressBar" class="progress-bar">0%</div>
+  </div>
+
+  <div id="motivation"></div>
+  <div id="estimate"></div>
+  <div id="quote"></div>
+
+  <canvas id="confettiCanvas"></canvas>
+
+  <script>
+    const GOAL_STAGES = [20800, 50000, 100000, 250000, 500000];
+    let currentGoalIndex = parseInt(localStorage.getItem("currentGoalIndex")) || 0;
+    let FINAL_GOAL = GOAL_STAGES[currentGoalIndex];
+    let goals = JSON.parse(localStorage.getItem("goals")) || [];
+
+    // 🎯 Motivational quotes
+    const quotes = [
+      "Success is the sum of small efforts repeated daily.",
+      "Discipline is the bridge between goals and achievement.",
+      "Consistency beats intensity every time.",
+      "Dream big, start small, act now.",
+      "Stay patient and trust your journey.",
+      "Great things take time. Keep going!",
+      "Small savings today build empires tomorrow."
+    ];
+
+    function saveProgress() {
+      localStorage.setItem("goals", JSON.stringify(goals));
+      localStorage.setItem("currentGoalIndex", currentGoalIndex);
+    }
+
+    function addGoal() {
+      const amount = parseInt(document.getElementById("amount").value);
+      if (!amount || amount <= 0) return alert("Enter a valid number");
+      goals.push(amount);
+      saveProgress();
+      document.getElementById("amount").value = "";
+      renderGoals();
+    }
+
+    function editGoal(index) {
+      const newAmount = prompt("Enter new amount (₦):", goals[index]);
+      if (newAmount !== null && !isNaN(newAmount) && newAmount > 0) {
+        goals[index] = parseInt(newAmount);
+        saveProgress();
+        renderGoals();
+      }
+    }
+
+    function removeGoal(index) {
+      if (confirm("Remove this goal?")) {
+        goals.splice(index, 1);
+        saveProgress();
+        renderGoals();
+      }
+    }
+
+    function clearGoals() {
+      if (confirm("Are you sure you want to clear ALL goals but keep current target?")) {
+        goals = [];
+        localStorage.removeItem("goals");
+        renderGoals();
+      }
+    }
+
+    function startFresh() {
+      if (confirm("🚀 Do you want to restart your journey back to ₦20,800?")) {
+        goals = [];
+        currentGoalIndex = 0;
+        localStorage.clear();  // wipe storage
+        FINAL_GOAL = 20800;    // reset to ₦20,800
+        renderGoals();
+        alert("✅ Tracker reset! Starting fresh at ₦20,800.");
+      }
+    }
+
+    function renderGoals() {
+      const list = document.getElementById("goalList");
+      list.innerHTML = "";
+      let total = 0;
+
+      goals.forEach((g, i) => {
+        total += g;
+        const li = document.createElement("li");
+        li.textContent = `Week ${i + 1}: ₦${g} `;
+
+        const editBtn = document.createElement("button");
+        editBtn.textContent = "Edit";
+        editBtn.style.marginLeft = "10px";
+        editBtn.onclick = () => editGoal(i);
+
+        const delBtn = document.createElement("button");
+        delBtn.textContent = "Remove";
+        delBtn.style.marginLeft = "10px";
+        delBtn.onclick = () => removeGoal(i);
+
+        li.appendChild(editBtn);
+        li.appendChild(delBtn);
+        list.appendChild(li);
+      });
+
+      const progress = document.getElementById("progress");
+      progress.textContent = `Total Saved: ₦${total} / ₦${FINAL_GOAL}`;
+
+      const percent = Math.min(Math.floor((total / FINAL_GOAL) * 100), 100);
+      const progressBar = document.getElementById("progressBar");
+      progressBar.style.width = percent + "%";
+      progressBar.textContent = percent + "%";
+
+      const motivation = document.getElementById("motivation");
+      if (percent < 25) {
+        motivation.textContent = "💪 Keep going, every naira counts!";
+      } else if (percent < 50) {
+        motivation.textContent = "🔥 You’re halfway to greatness!";
+      } else if (percent < 100) {
+        motivation.textContent = "🌟 Almost there, stay consistent!";
+      } else {
+        motivation.textContent = `🎉 Congratulations! You reached ₦${FINAL_GOAL}!`;
+        if (currentGoalIndex < GOAL_STAGES.length - 1) {
+          currentGoalIndex++;
+          FINAL_GOAL = GOAL_STAGES[currentGoalIndex];
+          saveProgress();
+          motivation.textContent += ` Next target unlocked: ₦${FINAL_GOAL}! 🚀`;
+        }
+        launchConfetti();
+      }
+
+      const estimate = document.getElementById("estimate");
+      if (goals.length > 0 && total < FINAL_GOAL) {
+        const avgPerWeek = total / goals.length;
+        const weeksLeft = Math.ceil((FINAL_GOAL - total) / avgPerWeek);
+        const finishDate = new Date();
+        finishDate.setDate(finishDate.getDate() + weeksLeft * 7);
+        estimate.textContent = `📅 At this pace, you'll reach your ₦${FINAL_GOAL} goal in about ${weeksLeft} weeks (~${finishDate.toLocaleDateString()}).`;
+      } else if (total >= FINAL_GOAL) {
+        estimate.textContent = "✅ Goal achieved! Keep aiming higher 🎯";
+      } else {
+        estimate.textContent = "";
+      }
+
+      // 🎯 Update Current Target badge
+      document.getElementById("targetBadge").textContent = `Current Target: ₦${FINAL_GOAL}`;
+
+      // 🎯 Show random quote
+      document.getElementById("quote").textContent = "💡 " + quotes[Math.floor(Math.random() * quotes.length)];
+    }
+
+    // 🎉 Confetti celebration
+    function launchConfetti() {
+      const canvas = document.getElementById("confettiCanvas");
+      const ctx = canvas.getContext("2d");
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+
+      const pieces = Array.from({ length: 200 }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height - canvas.height,
+        w: 10,
+        h: 10,
+        color: `hsl(${Math.random() * 360}, 100%, 50%)`,
+        speed: Math.random() * 3 + 2
+      }));
+
+      function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        pieces.forEach(p => {
+          ctx.fillStyle = p.color;
+          ctx.fillRect(p.x, p.y, p.w, p.h);
+        });
+      }
+
+      function update() {
+        pieces.forEach(p => {
+          p.y += p.speed;
+          if (p.y > canvas.height) {
+            p.y = -10;
+            p.x = Math.random() * canvas.width;
+          }
+        });
+      }
+
+      function loop() {
+        draw();
+        update();
+        requestAnimationFrame(loop);
+      }
+
+      loop();
+
+      setTimeout(() => {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }, 5000);
+    }
+
+    renderGoals();
+  </script>
+
+</body>
+</html>
